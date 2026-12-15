@@ -55,6 +55,7 @@ const CFG={
   // company links: open  https://YOUR-LINK/?c=rp-polymers  and that company is selected automatically
   slugs:{'accolade-engineering':'Accolade Engineering – Wire Harness Division','rp-polymers':'RP Polymers','corefab':'Corefab Industries','frp':'FRP Technologies','auto-foam':'Auto Foam','all':'All Companies'},
   // each response is emailed automatically to the email of the company the visitor selects
+  smsEndpoint:'',   // paste your Cloudflare Worker address here to switch on the automatic SMS (see SMS-SETUP.md). Empty = SMS off.
   copyTo:'it@accoladeventures.com',   // every response is also sent here automatically (hidden from visitors)
   emails:{
     'Accolade Engineering – Wire Harness Division':'chamukadamsara46@gmail.com',
@@ -96,7 +97,11 @@ $('#f').onsubmit=async ev=>{ev.preventDefault();if($('#hp').value)return show();
     const j=await r.json().catch(()=>({}));if(!r.ok||j.success==='false'||j.success===false){why=(j.message||('HTTP '+r.status)).toString().slice(0,160);throw 0}}
   catch(e){console.error('Feedback send failed',to,why||e);$('#go').disabled=false;$('#go').textContent='SUBMIT FEEDBACK';
     return alert('Sorry, your feedback could not be sent. Please check your internet connection and try again.')}
-  show()};
+  sms(d);show()};
+/* automatic SMS copy (silent, never shown to the visitor) */
+function phone(n,c){n=(n||'').replace(/[\s()-]/g,'');if(n.startsWith('00'))n='+'+n.slice(2);if(n[0]==='+')return n;if(c==='Sri Lanka'&&/^0\d{9}$/.test(n))return '+94'+n.slice(1);if(c==='Sri Lanka'&&/^\d{9}$/.test(n))return '+94'+n;return ''}
+function sms(d){const to=phone(d.contact,d.country);if(!CFG.smsEndpoint||!to)return;
+  try{fetch(CFG.smsEndpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({to,name:d.name.split(' ')[0],company:d.company,rating:d.rating}),keepalive:true}).catch(()=>{})}catch{}}
 function show(){$('#fm').style.display='none';$('#ok').style.display='block';$('#okt').textContent='We sincerely appreciate your time and interest in '+CFG.company+'. Your feedback helps us improve and serve you better.';scrollTo(0,0)}
 $('#ag').onclick=()=>{$('#f').reset();pre();rate=0;paint(0);$('#go').disabled=false;$('#go').textContent='SUBMIT FEEDBACK';$('#ok').style.display='none';$('#fm').style.display='block'};
 /* company auto-select from link + Google sign-in */
