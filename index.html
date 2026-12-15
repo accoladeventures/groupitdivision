@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#00184c"><link rel="icon" href="assets/favicon.png">
 <!-- After hosting, replace YOUR-LINK with your live address -->
 <meta property="og:title" content="Your Feedback Matters – AccoladeVentures"><meta property="og:description" content="Sri Lanka Expo 2027 · BMICH, Colombo"><meta property="og:image" content="https://YOUR-LINK/assets/og-image.jpg"><meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Montserrat:wght@500;600;700&display=swap">
+<link rel="preconnect" href="https://formsubmit.co"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Montserrat:wght@500;600;700&display=swap">
 <style>
 :root{--n:#00184c;--g:#c9a44c;--g2:#e6c775}*{box-sizing:border-box}
 body{margin:0;min-height:100vh;color:#fff;font:19px/1.5 'Cormorant Garamond',Georgia,serif;text-align:center;background:radial-gradient(120% 70% at 50% 0,#1f5fbf55,transparent 60%),linear-gradient(180deg,#00184c,#000d2b) fixed}
@@ -86,22 +86,29 @@ $('#f').onsubmit=async ev=>{ev.preventDefault();if($('#hp').value)return show();
   if(!v('co'))bad+=err('co','Please select a company');if(!v('cat'))bad+=err('cat','Please select a category');
   if(!rate){bad++;if(!$('#rt small'))$('#rt').insertAdjacentHTML('beforeend','<small>Please choose a rating</small>')}
   if(bad)return;
-  if(Date.now()-t0<4000)return alert('Please take a moment to complete the form, then submit again.');
+  if(Date.now()-t0<2500)return alert('Please take a moment to complete the form, then submit again.');
   const d={name:v('name'),email:(gu&&gu.email||'').toLowerCase(),contact:v('tel'),country:v('country'),company:v('co'),category:v('cat'),rating:rate,message:v('msg'),submitted:new Date().toLocaleString('sv-SE',{timeZone:'Asia/Colombo'})};
   $('#go').disabled=true;
   const to=CFG.emails[d.company]||CFG.emails['All Companies'];
   const body={_subject:'Expo 2027 feedback – '+d.company+' – '+d.rating+'/5',_template:'table',_captcha:'false',_cc:CFG.copyTo,
     Company:d.company,Category:d.category,Name:d.name,Email:d.email||'-',Contact:d.contact||'-',Country:d.country,Rating:'★'.repeat(d.rating)+'☆'.repeat(5-d.rating)+' ('+d.rating+'/5)',Message:d.message||'-',Submitted:d.submitted};
   if(d.email){body.email=d.email;body._autoresponse='Thank you for your feedback at '+CFG.event+'. This is a copy of the response you sent to '+d.company+'.\n\nRating: '+d.rating+'/5\nCategory: '+d.category+'\nMessage: '+(d.message||'-')}
-  let why='';
-  const post=async addr=>{const r=await fetch('https://formsubmit.co/ajax/'+addr,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(body)});
-    const j=await r.json().catch(()=>({}));if(!r.ok||j.success==='false'||j.success===false){why=(j.message||('HTTP '+r.status)).toString().slice(0,160);throw 0}};
-  try{await post(to)}
-  catch(e){console.error('Send to company failed',to,why||e);
-    try{await post(CFG.backupTo)}
-    catch(e2){console.error('Backup send failed',why||e2);$('#go').disabled=false;
-      return alert('Sorry, your feedback could not be sent. Please check your internet connection and try again.')}}
-  sms(d);show()};
+  /* fast submit: thank-you screen shows at once; the email is sent in the background (saved and retried if the network fails) */
+  const job={id:Date.now()+''+Math.random().toString(36).slice(2,6),to,body};
+  qSave(job);deliver(job);sms(d);show()};
+const Q='fbQueue';
+function qGet(){try{return JSON.parse(localStorage.getItem(Q)||'[]')}catch{return []}}
+function qSet(a){try{localStorage.setItem(Q,JSON.stringify(a))}catch{}}
+function qSave(j){const a=qGet();a.push(j);qSet(a.slice(-30))}
+function qDone(id){qSet(qGet().filter(x=>x.id!==id))}
+async function post(addr,body){const r=await fetch('https://formsubmit.co/ajax/'+addr,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(body),keepalive:true});
+  const j=await r.json().catch(()=>({}));if(!r.ok||j.success==='false'||j.success===false)throw new Error(j.message||('HTTP '+r.status))}
+async function deliver(j){
+  try{await post(j.to,j.body);qDone(j.id)}
+  catch(e){console.warn('Company send failed',j.to,e.message);
+    try{await post(CFG.backupTo,j.body);qDone(j.id)}catch(e2){console.warn('Backup send failed - will retry later',e2.message)}}}
+let flushing=0;function flush(){if(flushing)return;flushing=1;(async()=>{for(const j of qGet())await deliver(j);flushing=0})()}
+addEventListener('online',flush);setTimeout(flush,3000);setInterval(flush,60000);
 /* automatic SMS copy (silent, never shown to the visitor) */
 function phone(n,c){n=(n||'').replace(/[\s()-]/g,'');if(n.startsWith('00'))n='+'+n.slice(2);if(n[0]==='+')return n;if(c==='Sri Lanka'&&/^0\d{9}$/.test(n))return '+94'+n.slice(1);if(c==='Sri Lanka'&&/^\d{9}$/.test(n))return '+94'+n;return ''}
 function sms(d){const to=phone(d.contact,d.country);if(!CFG.smsEndpoint||!to)return;

@@ -34,3 +34,6 @@ Use one link or QR code per company; opening it selects that company automatical
 Everything is in the `/* EDIT HERE */` block: company, event, company list, categories and company emails. Logo: overwrite `assets/accolade-logo.png`.
 Winter rain: the page always opens in the icy blue winter theme with falling rain (no buttons or options). To remove it, delete the `/* winter rain */` block at the end of the script and the `body.winter` / `.rn` lines in the style.
 Spam protection built in: hidden honeypot field and a 4-second minimum fill time.
+
+## Fast submit
+The thank-you screen appears immediately after pressing Submit; the email is sent in the background. If the network fails, the response is saved in the visitor's browser and retried automatically (every minute and when the connection returns).
