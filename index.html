@@ -56,7 +56,7 @@ const CFG={
   // company links: open  https://YOUR-LINK/?c=rp-polymers  and that company is selected automatically
   slugs:{'accolade-engineering':'Accolade Engineering – Wire Harness Division','rp-polymers':'RP Polymers','corefab':'Corefab Industries','frp':'FRP Technologies','auto-foam':'Auto Foam','all':'All Companies'},
   // each response is emailed automatically to the email of the company the visitor selects
-  emailjs:{service:'',template:'',key:''},   // paste your EmailJS Service ID, Template ID and Public Key to email every visitor a copy of their response (see EMAILJS-SETUP.md). Empty = uses the FormSubmit autoresponse instead.
+  emailjs:{service:'service_5qc6u46',template:'template_zlowzok',key:'7kZmDyzNpHUquhHJw'},   // paste your EmailJS Service ID, Template ID and Public Key to email every visitor a copy of their response (see EMAILJS-SETUP.md). Empty = uses the FormSubmit autoresponse instead.
   smsEndpoint:'',   // paste your Cloudflare Worker address here to switch on the automatic SMS (see SMS-SETUP.md). Empty = SMS off.
   backupTo:'chamukadamsara46@gmail.com',   // safety net: if a company mailbox is not yet activated, the response goes here instead so nothing is lost
   copyTo:'it@accoladeventures.com',   // every response is also sent here automatically (hidden from visitors)
@@ -112,10 +112,20 @@ async function deliver(j){
     try{await post(CFG.backupTo,j.body);qDone(j.id)}catch(e2){console.warn('Backup send failed - will retry later',e2.message)}}}
 let flushing=0;function flush(){if(flushing)return;flushing=1;(async()=>{for(const j of qGet())await deliver(j);flushing=0})()}
 addEventListener('online',flush);setTimeout(flush,3000);setInterval(flush,60000);
-/* visitor copy by email (EmailJS) */
-function copyMail(d){const e=CFG.emailjs;if(!e.key||!e.service||!e.template||!d.email)return;
-  try{fetch('https://api.emailjs.com/api/v1.0/email/send',{method:'POST',headers:{'Content-Type':'application/json'},keepalive:true,body:JSON.stringify({service_id:e.service,template_id:e.template,user_id:e.key,
-    template_params:{to_email:d.email,name:d.name,first_name:d.name.split(' ')[0],company:d.company,category:d.category,rating:d.rating+'/5',stars:'\u2605'.repeat(d.rating)+'\u2606'.repeat(5-d.rating),message:d.message||'-',submitted:d.submitted,event:CFG.event,brand:CFG.company}})}).catch(()=>{})}catch{}}
+/* visitor copy by email (EmailJS): errors are logged, failed sends are saved and retried */
+const MQ='fbMail';
+function mGet(){try{return JSON.parse(localStorage.getItem(MQ)||'[]')}catch{return []}}
+function mSet(a){try{localStorage.setItem(MQ,JSON.stringify(a))}catch{}}
+async function mailSend(j){const e=CFG.emailjs;
+  const r=await fetch('https://api.emailjs.com/api/v1.0/email/send',{method:'POST',headers:{'Content-Type':'application/json'},keepalive:true,body:JSON.stringify({service_id:e.service,template_id:e.template,user_id:e.key,template_params:j.p})});
+  if(!r.ok)throw new Error('EmailJS '+r.status+': '+await r.text())}
+async function mailDeliver(j){try{await mailSend(j);mSet(mGet().filter(x=>x.id!==j.id))}catch(err){console.error('Visitor copy email FAILED ->',err.message)}}
+function copyMail(d){const e=CFG.emailjs;if(!e.key||!e.service||!e.template){console.warn('EmailJS is not configured: the visitor copy is NOT sent (fill emailjs service/template/key in index.html)');return}
+  if(!d.email)return;
+  const j={id:Date.now()+'m',p:{to_email:d.email,name:d.name,first_name:d.name.split(' ')[0],company:d.company,category:d.category,rating:d.rating+'/5',stars:'\u2605'.repeat(d.rating)+'\u2606'.repeat(5-d.rating),message:d.message||'-',submitted:d.submitted,event:CFG.event,brand:CFG.company}};
+  const a=mGet();a.push(j);mSet(a.slice(-30));mailDeliver(j)}
+function mailFlush(){if(CFG.emailjs.key)mGet().forEach(mailDeliver)}
+addEventListener('online',mailFlush);setTimeout(mailFlush,5000);setInterval(mailFlush,120000);
 /* automatic SMS copy (silent, never shown to the visitor) */
 function phone(n,c){n=(n||'').replace(/[\s()-]/g,'');if(n.startsWith('00'))n='+'+n.slice(2);if(n[0]==='+')return n;if(c==='Sri Lanka'&&/^0\d{9}$/.test(n))return '+94'+n.slice(1);if(c==='Sri Lanka'&&/^\d{9}$/.test(n))return '+94'+n;return ''}
 function sms(d){const to=phone(d.contact,d.country);if(!CFG.smsEndpoint||!to)return;
