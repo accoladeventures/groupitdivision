@@ -56,14 +56,15 @@ const CFG={
   slugs:{'accolade-engineering':'Accolade Engineering – Wire Harness Division','rp-polymers':'RP Polymers','corefab':'Corefab Industries','frp':'FRP Technologies','auto-foam':'Auto Foam','all':'All Companies'},
   // each response is emailed automatically to the email of the company the visitor selects
   smsEndpoint:'',   // paste your Cloudflare Worker address here to switch on the automatic SMS (see SMS-SETUP.md). Empty = SMS off.
+  backupTo:'chamukadamsara46@gmail.com',   // safety net: if a company mailbox is not yet activated, the response goes here instead so nothing is lost
   copyTo:'it@accoladeventures.com',   // every response is also sent here automatically (hidden from visitors)
   emails:{
-    'Accolade Engineering – Wire Harness Division':'chamukadamsara46@gmail.com',
-    'RP Polymers':'chamukadamsara46@gmail.com',
-    'Corefab Industries':'chamukadamsara46@gmail.com',
-    'FRP Technologies':'chamukadamsara46@gmail.com',
-    'Auto Foam':'chamukadamsara46@gmail.com',
-    'All Companies':'chamukadamsara46@gmail.com'
+    'Accolade Engineering – Wire Harness Division':'info@accoladeengineering.com',
+    'RP Polymers':'info@rppolymers.lk',
+    'Corefab Industries':'info@corefabindustries.lk',
+    'FRP Technologies':'info@frp.lk',
+    'Auto Foam':'info@autofoam.lk',
+    'All Companies':'info@accoladeventures.com'
   }
 };
 /* ===================== */
@@ -93,10 +94,13 @@ $('#f').onsubmit=async ev=>{ev.preventDefault();if($('#hp').value)return show();
     Company:d.company,Category:d.category,Name:d.name,Email:d.email||'-',Contact:d.contact||'-',Country:d.country,Rating:'★'.repeat(d.rating)+'☆'.repeat(5-d.rating)+' ('+d.rating+'/5)',Message:d.message||'-',Submitted:d.submitted};
   if(d.email){body.email=d.email;body._autoresponse='Thank you for your feedback at '+CFG.event+'. This is a copy of the response you sent to '+d.company+'.\n\nRating: '+d.rating+'/5\nCategory: '+d.category+'\nMessage: '+(d.message||'-')}
   let why='';
-  try{const r=await fetch('https://formsubmit.co/ajax/'+to,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(body)});
-    const j=await r.json().catch(()=>({}));if(!r.ok||j.success==='false'||j.success===false){why=(j.message||('HTTP '+r.status)).toString().slice(0,160);throw 0}}
-  catch(e){console.error('Feedback send failed',to,why||e);$('#go').disabled=false;$('#go').textContent='SUBMIT FEEDBACK';
-    return alert('Sorry, your feedback could not be sent. Please check your internet connection and try again.')}
+  const post=async addr=>{const r=await fetch('https://formsubmit.co/ajax/'+addr,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(body)});
+    const j=await r.json().catch(()=>({}));if(!r.ok||j.success==='false'||j.success===false){why=(j.message||('HTTP '+r.status)).toString().slice(0,160);throw 0}};
+  try{await post(to)}
+  catch(e){console.error('Send to company failed',to,why||e);
+    try{await post(CFG.backupTo)}
+    catch(e2){console.error('Backup send failed',why||e2);$('#go').disabled=false;
+      return alert('Sorry, your feedback could not be sent. Please check your internet connection and try again.')}}
   sms(d);show()};
 /* automatic SMS copy (silent, never shown to the visitor) */
 function phone(n,c){n=(n||'').replace(/[\s()-]/g,'');if(n.startsWith('00'))n='+'+n.slice(2);if(n[0]==='+')return n;if(c==='Sri Lanka'&&/^0\d{9}$/.test(n))return '+94'+n.slice(1);if(c==='Sri Lanka'&&/^\d{9}$/.test(n))return '+94'+n;return ''}

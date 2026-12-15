@@ -10,7 +10,7 @@ Single-page mobile/PC feedback form, same file layout as the Digital Invitation:
 
 ## Where do responses go?
 Every response is emailed automatically to the company the visitor selects (no WhatsApp, no buttons to tap). The list is in the `/* EDIT HERE */` block (`emails`).
-- All companies currently send to **chamukadamsara46@gmail.com** Every response is also copied automatically to **it@accoladeventures.com** (`copyTo` in the `emails` block; visitors never see this). (change each address in the `emails` block of `index.html` later if needed). The email subject shows which company was selected.
+- Each response goes to the company the visitor selects: Accolade Engineering → info@accoladeengineering.com · RP Polymers → info@rppolymers.lk · Corefab → info@corefabindustries.lk · FRP → info@frp.lk · Auto Foam → info@autofoam.lk · All Companies → info@accoladeventures.com. If a mailbox is not activated yet, the response is sent to the backup Gmail (`backupTo`) with the company in the subject.
 - **One-time activation (free, FormSubmit):** after you publish the page, submit one test feedback. The Gmail inbox receives an "Activate" email from FormSubmit – open it and click the link once. After that, every response arrives automatically.
 - The page must be opened from its published link (GitHub Pages), not by double-clicking the file on a computer.
 - The visitor's email is collected automatically from their Google sign-in (verified). There is no email box on the page, so the visitor cannot see or type it; it appears only in the email you receive, and *Reply* answers the visitor directly.
