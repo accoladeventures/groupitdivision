@@ -1,4 +1,4 @@
-// Cloudflare Worker: sends the visitor an SMS (and optionally you one) after feedback is submitted.
+// Cloudflare Worker: after feedback is submitted, SMS the visitor a thank-you + a copy of their response (and optionally you one).
 // Secrets are stored in Cloudflare, never in the web page. See ../SMS-SETUP.md
 const ok = (cors, code = 200) => new Response('', { status: code, headers: cors });
 
@@ -18,8 +18,15 @@ export default {
 
     const to = String(d.to || '');
     if (!/^\+[1-9]\d{7,14}$/.test(to)) return ok(cors, 400);
-    const clean = (v, n) => String(v || '').replace(/[^\p{L}\p{N} .,'&–-]/gu, '').trim().slice(0, n);
-    const name = clean(d.name, 30), company = clean(d.company, 45), rating = Math.min(5, Math.max(0, parseInt(d.rating) || 0));
+
+    // keep text plain (en dash -> hyphen) so the SMS stays in the cheaper 160-character encoding where possible
+    const plain = (v) => String(v || '').replace(/[–—]/g, '-').replace(/\s+/g, ' ');
+    const clean = (v, n) => plain(v).replace(/[^\p{L}\p{N} .,'&-]/gu, '').trim().slice(0, n);
+    const free = (v, n) => { const t = plain(v).replace(/[^\p{L}\p{N} .,'&!?():;@+\/-]/gu, '').trim(); return t.length > n ? t.slice(0, n - 3) + '...' : t; };
+
+    const name = clean(d.name, 30), company = clean(d.company, 45), category = clean(d.category, 40);
+    const rating = Math.min(5, Math.max(0, parseInt(d.rating) || 0));
+    const message = free(d.message, 100);
 
     const send = (number, body) => {
       const p = new URLSearchParams({ To: number, Body: body });
@@ -32,8 +39,18 @@ export default {
       });
     };
 
-    const jobs = [send(to, `Hi ${name}, thank you for your feedback at Sri Lanka Expo 2027 (${company}, ${rating}/5). We have received it and truly appreciate your time. - AccoladeVentures`)];
-    if (env.OWNER_PHONE) jobs.push(send(env.OWNER_PHONE, `New Expo feedback: ${name}, ${to}, ${company}, ${rating}/5`));
+    const copy = [
+      `Hi ${name}, thank you for your valuable feedback at Sri Lanka Expo 2027!`,
+      'Your response:',
+      `Company: ${company}`,
+      `Category: ${category}`,
+      `Rating: ${rating}/5`,
+      message ? `Message: ${message}` : '',
+      'We truly appreciate your time. See you again! - AccoladeVentures',
+    ].filter(Boolean).join('\n');
+
+    const jobs = [send(to, copy)];
+    if (env.OWNER_PHONE) jobs.push(send(env.OWNER_PHONE, `New Expo feedback: ${name}, ${to}, ${company}, ${category}, ${rating}/5${message ? ', ' + message : ''}`));
     const res = await Promise.allSettled(jobs);
     return ok(cors, res[0].status === 'fulfilled' && res[0].value.ok ? 200 : 502);
   },

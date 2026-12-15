@@ -37,3 +37,6 @@ Spam protection built in: hidden honeypot field and a 4-second minimum fill time
 
 ## Fast submit
 The thank-you screen appears immediately after pressing Submit; the email is sent in the background. If the network fails, the response is saved in the visitor's browser and retried automatically (every minute and when the connection returns).
+
+## Email copy to the visitor
+The form has an Email Address box (required). The company receives the response, and the visitor automatically gets a thank-you email with a copy of their response (FormSubmit autoresponse). No Google sign-in or SMS is needed. The visitor's email also appears in the email you receive, so *Reply* answers them directly.

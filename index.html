@@ -13,7 +13,7 @@ body{margin:0;min-height:100vh;color:#fff;font:19px/1.5 'Cormorant Garamond',Geo
 .logo{width:190px;max-width:65%;display:block;margin:auto;filter:drop-shadow(0 4px 14px #0008)}.k{font:600 11px Montserrat,Arial,sans-serif;letter-spacing:.3em;text-transform:uppercase;color:var(--g2);margin:14px 0 2px}.meta{font:500 13px Montserrat,Arial,sans-serif;letter-spacing:.06em;color:#c8d6f5;margin:0}
 .card{margin-top:22px;padding:28px 20px;border-radius:22px;background:#ffffff14;border:1px solid #e6c77544;backdrop-filter:blur(8px);animation:in .7s both}@keyframes in{from{opacity:0;transform:translateY(18px)}}
 h1{font:700 23px/1.3 Montserrat,Arial,sans-serif;letter-spacing:.05em;margin:0}h1 b{color:var(--g2)}h2{font:700 21px/1.3 Montserrat,Arial,sans-serif;letter-spacing:.04em;color:var(--g2)}
-.orn{width:150px;margin:14px auto 16px;display:flex;align-items:center;gap:10px;color:var(--g)}.orn:before,.orn:after{content:"";flex:1;height:1px;background:var(--g);opacity:.6}.lead{color:#dbe6ff;margin:0 0 20px}
+.hint{margin:6px 2px 0;font:500 12px Montserrat,Arial,sans-serif;letter-spacing:.03em;color:#bcd3ee}.orn{width:150px;margin:14px auto 16px;display:flex;align-items:center;gap:10px;color:var(--g)}.orn:before,.orn:after{content:"";flex:1;height:1px;background:var(--g);opacity:.6}.lead{color:#dbe6ff;margin:0 0 20px}
 .fld{margin-bottom:16px}label{display:block;font:600 11px Montserrat,Arial,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#c8d6f5;margin-bottom:6px}label i{color:var(--g2);font-style:normal;margin-left:3px}
 input,select,textarea{width:100%;padding:13px 14px;border-radius:12px;border:1px solid #ffffff40;background:#000d2b99;color:#fff;font:18px 'Cormorant Garamond',Georgia,serif;text-align:center;text-align-last:center}
 textarea{resize:vertical}select option{color:#000;background:#fff}input:focus,select:focus,textarea:focus{outline:2px solid var(--g2);outline-offset:1px}.bad{border-color:#ff8a8a}small{display:block;color:#ff9d9d;font-size:15px;margin-top:4px}.hp{position:absolute;left:-9999px}
@@ -36,6 +36,7 @@ body.winter{background:radial-gradient(120% 70% at 50% 0,#6f8fb055,transparent 6
 <form id="f" novalidate><input class="hp" id="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
 <div class="fld" id="gs"><div id="gbtn"></div><p id="gin"></p></div>
 <div class="fld"><label>Full Name<i>*</i></label><input id="name" autocomplete="name" maxlength="80"></div>
+<div class="fld"><label>Email Address<i>*</i></label><input id="email" type="email" autocomplete="email" maxlength="80" placeholder="name@example.com"><p class="hint">A copy of your feedback will be emailed to you.</p></div>
 <div class="fld"><label>Contact Number</label><input id="tel" type="tel" autocomplete="tel" maxlength="25"></div>
 <div class="fld"><label>Country<i>*</i></label><select id="country"></select></div>
 <div class="fld"><label>Select Company<i>*</i></label><select id="co"><option value="">Choose a company…</option></select></div>
@@ -82,17 +83,18 @@ $('#f').onsubmit=async ev=>{ev.preventDefault();if($('#hp').value)return show();
   let bad=0;const v=id=>$('#'+id).value.trim();
   if(v('name').length<2)bad+=err('name','Please enter your full name');
   if(CFG.googleClientId&&!gu){bad++;if(!$('#gs small'))$('#gs').insertAdjacentHTML('beforeend','<small>Please sign in with Google to continue</small>')}
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v('email')))bad+=err('email','Please enter a valid email address');
   if(v('tel')&&!/^[+\d][\d\s()-]{6,20}$/.test(v('tel')))bad+=err('tel','Please enter a valid contact number');
   if(!v('co'))bad+=err('co','Please select a company');if(!v('cat'))bad+=err('cat','Please select a category');
   if(!rate){bad++;if(!$('#rt small'))$('#rt').insertAdjacentHTML('beforeend','<small>Please choose a rating</small>')}
   if(bad)return;
   if(Date.now()-t0<2500)return alert('Please take a moment to complete the form, then submit again.');
-  const d={name:v('name'),email:(gu&&gu.email||'').toLowerCase(),contact:v('tel'),country:v('country'),company:v('co'),category:v('cat'),rating:rate,message:v('msg'),submitted:new Date().toLocaleString('sv-SE',{timeZone:'Asia/Colombo'})};
+  const d={name:v('name'),email:(v('email')||(gu&&gu.email)||'').toLowerCase(),contact:v('tel'),country:v('country'),company:v('co'),category:v('cat'),rating:rate,message:v('msg'),submitted:new Date().toLocaleString('sv-SE',{timeZone:'Asia/Colombo'})};
   $('#go').disabled=true;
   const to=CFG.emails[d.company]||CFG.emails['All Companies'];
   const body={_subject:'Expo 2027 feedback – '+d.company+' – '+d.rating+'/5',_template:'table',_captcha:'false',_cc:CFG.copyTo,
     Company:d.company,Category:d.category,Name:d.name,Email:d.email||'-',Contact:d.contact||'-',Country:d.country,Rating:'★'.repeat(d.rating)+'☆'.repeat(5-d.rating)+' ('+d.rating+'/5)',Message:d.message||'-',Submitted:d.submitted};
-  if(d.email){body.email=d.email;body._autoresponse='Thank you for your feedback at '+CFG.event+'. This is a copy of the response you sent to '+d.company+'.\n\nRating: '+d.rating+'/5\nCategory: '+d.category+'\nMessage: '+(d.message||'-')}
+  if(d.email){body.email=d.email;body._autoresponse='Dear '+d.name.split(' ')[0]+',\n\nThank you for your valuable feedback at '+CFG.event+'! We sincerely appreciate your time and interest in '+CFG.company+'.\n\nHere is a copy of the response you sent:\n\nCompany: '+d.company+'\nCategory: '+d.category+'\nRating: '+d.rating+'/5\nMessage: '+(d.message||'-')+'\nSubmitted: '+d.submitted+'\n\nYour feedback helps us improve and serve you better. We look forward to seeing you again.\n\nWarm regards,\n'+CFG.company}
   /* fast submit: thank-you screen shows at once; the email is sent in the background (saved and retried if the network fails) */
   const job={id:Date.now()+''+Math.random().toString(36).slice(2,6),to,body};
   qSave(job);deliver(job);sms(d);show()};
@@ -112,13 +114,13 @@ addEventListener('online',flush);setTimeout(flush,3000);setInterval(flush,60000)
 /* automatic SMS copy (silent, never shown to the visitor) */
 function phone(n,c){n=(n||'').replace(/[\s()-]/g,'');if(n.startsWith('00'))n='+'+n.slice(2);if(n[0]==='+')return n;if(c==='Sri Lanka'&&/^0\d{9}$/.test(n))return '+94'+n.slice(1);if(c==='Sri Lanka'&&/^\d{9}$/.test(n))return '+94'+n;return ''}
 function sms(d){const to=phone(d.contact,d.country);if(!CFG.smsEndpoint||!to)return;
-  try{fetch(CFG.smsEndpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({to,name:d.name.split(' ')[0],company:d.company,rating:d.rating}),keepalive:true}).catch(()=>{})}catch{}}
-function show(){$('#fm').style.display='none';$('#ok').style.display='block';$('#okt').textContent='We sincerely appreciate your time and interest in '+CFG.company+'. Your feedback helps us improve and serve you better.';scrollTo(0,0)}
+  try{fetch(CFG.smsEndpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({to,name:d.name.split(' ')[0],company:d.company,category:d.category,rating:d.rating,message:d.message}),keepalive:true}).catch(()=>{})}catch{}}
+function show(){$('#fm').style.display='none';$('#ok').style.display='block';$('#okt').innerHTML='We sincerely appreciate your time and interest in '+CFG.company+'. Your feedback helps us improve and serve you better.'+($('#email').value.trim()?'<br><br>&#9993; A copy of your response has been sent to <b>'+$('#email').value.trim().replace(/[<>&"]/g,'')+'</b>. Please check your inbox (and spam folder).':'')+'<br><br><em>See you at the next Expo!</em>';scrollTo(0,0)}
 $('#ag').onclick=()=>{$('#f').reset();pre();rate=0;paint(0);$('#go').disabled=false;$('#go').textContent='SUBMIT FEEDBACK';$('#ok').style.display='none';$('#fm').style.display='block'};
 /* company auto-select from link + Google sign-in */
 let gu=null;
 function pre(){const c=new URLSearchParams(location.search).get('c');if(c&&CFG.slugs[c.toLowerCase()])$('#co').value=CFG.slugs[c.toLowerCase()];
-  if(gu){if(gu.name&&!$('#name').value)$('#name').value=gu.name}}
+  if(gu){if(gu.name&&!$('#name').value)$('#name').value=gu.name;if(gu.email&&!$('#email').value)$('#email').value=gu.email}}
 pre();
 function onG(r){try{const b=r.credential.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');
   const p=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b),c=>c.charCodeAt(0))));
