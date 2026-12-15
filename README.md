@@ -13,14 +13,15 @@ Every response is emailed automatically to the company the visitor selects (no W
 - Accolade Engineering → info@accoladeengineering.com · RP Polymers → info@rppolymers.lk · Corefab Industries → info@corefabindustries.lk · FRP Technologies → info@frp.lk · Auto Foam → info@autofoam.lk · All Companies → info@accoladeventures.com
 - **One-time activation (free, FormSubmit):** after you publish the page, submit one test feedback for each company. Each of those 6 mailboxes receives an "Activate" email from FormSubmit – open it and click the link once. After that, every response arrives automatically.
 - The page must be opened from its published link (GitHub Pages), not by double-clicking the file on a computer.
-- The visitor's email is optional; if given, pressing *Reply* answers the visitor directly.
+- The visitor's email is collected automatically from their Google sign-in (verified). There is no email box on the page, so the visitor cannot see or type it; it appears only in the email you receive, and *Reply* answers the visitor directly.
+- The visitor also gets an automatic copy of their response (FormSubmit autoresponse).
 
-## Automatic Gmail sign-in (optional, needs a free Google Client ID)
+## Google sign-in = verified email (REQUIRED for email collection, needs a free Google Client ID)
 When the page opens, Google's sign-in prompt appears; once the visitor accepts, their name and Gmail address are filled into the form (returning visitors are signed in automatically). To switch it on:
 1. Go to console.cloud.google.com → create a project → *APIs & Services* → *OAuth consent screen* (External; fill the app name and your email; **Publish app**).
 2. *Credentials* → *Create credentials* → *OAuth client ID* → type *Web application* → under *Authorized JavaScript origins* add your page address, e.g. `https://<your-username>.github.io` → Create.
 3. Copy the Client ID and paste it into `googleClientId:''` in `index.html`, then upload the file again.
-Visitors who ignore the prompt can still fill the form by hand.
+Once the Client ID is set, visitors must sign in with Google before they can submit (like Google Forms "Collect email addresses: Verified"). With an empty Client ID no email is collected.
 
 ## Company links (company auto-selected)
 Use one link or QR code per company; opening it selects that company automatically (visitors can still change it):

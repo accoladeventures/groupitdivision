@@ -36,7 +36,6 @@ body.winter{background:radial-gradient(120% 70% at 50% 0,#6f8fb055,transparent 6
 <form id="f" novalidate><input class="hp" id="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
 <div class="fld" id="gs"><div id="gbtn"></div><p id="gin"></p></div>
 <div class="fld"><label>Full Name<i>*</i></label><input id="name" autocomplete="name" maxlength="80"></div>
-<div class="fld"><label>Email Address (optional)</label><input id="email" type="email" inputmode="email" autocomplete="email" maxlength="120" placeholder="yourname@gmail.com"></div>
 <div class="fld"><label>Contact Number</label><input id="tel" type="tel" autocomplete="tel" maxlength="25"></div>
 <div class="fld"><label>Country<i>*</i></label><select id="country"></select></div>
 <div class="fld"><label>Select Company<i>*</i></label><select id="co"><option value="">Choose a company…</option></select></div>
@@ -79,18 +78,18 @@ $('#f').onsubmit=async ev=>{ev.preventDefault();if($('#hp').value)return show();
   document.querySelectorAll('small').forEach(x=>x.remove());document.querySelectorAll('.bad').forEach(x=>x.classList.remove('bad'));
   let bad=0;const v=id=>$('#'+id).value.trim();
   if(v('name').length<2)bad+=err('name','Please enter your full name');
-  if(v('email')&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v('email')))bad+=err('email','Please enter a valid email address');
+  if(CFG.googleClientId&&!gu){bad++;if(!$('#gs small'))$('#gs').insertAdjacentHTML('beforeend','<small>Please sign in with Google to continue</small>')}
   if(v('tel')&&!/^[+\d][\d\s()-]{6,20}$/.test(v('tel')))bad+=err('tel','Please enter a valid contact number');
   if(!v('co'))bad+=err('co','Please select a company');if(!v('cat'))bad+=err('cat','Please select a category');
   if(!rate){bad++;if(!$('#rt small'))$('#rt').insertAdjacentHTML('beforeend','<small>Please choose a rating</small>')}
   if(bad)return;
   if(Date.now()-t0<4000)return alert('Please take a moment to complete the form, then submit again.');
-  const d={name:v('name'),email:v('email').toLowerCase(),contact:v('tel'),country:v('country'),company:v('co'),category:v('cat'),rating:rate,message:v('msg'),submitted:new Date().toLocaleString('sv-SE',{timeZone:'Asia/Colombo'})};
+  const d={name:v('name'),email:(gu&&gu.email||'').toLowerCase(),contact:v('tel'),country:v('country'),company:v('co'),category:v('cat'),rating:rate,message:v('msg'),submitted:new Date().toLocaleString('sv-SE',{timeZone:'Asia/Colombo'})};
   $('#go').disabled=true;$('#go').textContent='SENDING…';
   const to=CFG.emails[d.company]||CFG.emails['All Companies'];
   const body={_subject:'Expo 2027 feedback – '+d.company+' – '+d.rating+'/5',_template:'table',_captcha:'false',
     Company:d.company,Category:d.category,Name:d.name,Email:d.email||'-',Contact:d.contact||'-',Country:d.country,Rating:'★'.repeat(d.rating)+'☆'.repeat(5-d.rating)+' ('+d.rating+'/5)',Message:d.message||'-',Submitted:d.submitted};
-  if(d.email)body.email=d.email;
+  if(d.email){body.email=d.email;body._autoresponse='Thank you for your feedback at '+CFG.event+'. This is a copy of the response you sent to '+d.company+'.\n\nRating: '+d.rating+'/5\nCategory: '+d.category+'\nMessage: '+(d.message||'-')}
   try{const r=await fetch('https://formsubmit.co/ajax/'+to,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(body)});
     const j=await r.json().catch(()=>({}));if(!r.ok||j.success==='false'||j.success===false)throw 0}
   catch{$('#go').disabled=false;$('#go').textContent='SUBMIT FEEDBACK';return alert('Sorry, your feedback could not be sent. Please check your internet connection and try again.')}
@@ -100,11 +99,11 @@ $('#ag').onclick=()=>{$('#f').reset();pre();rate=0;paint(0);$('#go').disabled=fa
 /* company auto-select from link + Google sign-in */
 let gu=null;
 function pre(){const c=new URLSearchParams(location.search).get('c');if(c&&CFG.slugs[c.toLowerCase()])$('#co').value=CFG.slugs[c.toLowerCase()];
-  if(gu){if(gu.name)$('#name').value=gu.name;if(gu.email)$('#email').value=gu.email}}
+  if(gu){if(gu.name&&!$('#name').value)$('#name').value=gu.name}}
 pre();
 function onG(r){try{const b=r.credential.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');
   const p=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b),c=>c.charCodeAt(0))));
-  gu={name:p.name||'',email:p.email||''};pre();$('#gbtn').style.display='none';$('#gin').textContent='✓ Signed in with Google: '+gu.email}catch{}}
+  gu={name:p.name||'',email:p.email||''};pre();$('#gbtn').style.display='none';$('#gin').textContent='✓ Signed in with Google';$('#gs small')&&$('#gs small').remove()}catch{}}
 if(CFG.googleClientId){$('#gs').style.display='block';const g=document.createElement('script');g.src='https://accounts.google.com/gsi/client';g.async=true;
   g.onload=()=>{google.accounts.id.initialize({client_id:CFG.googleClientId,callback:onG,auto_select:true,cancel_on_tap_outside:false});
     google.accounts.id.renderButton($('#gbtn'),{theme:'filled_blue',size:'large',shape:'pill',text:'continue_with'});google.accounts.id.prompt()};
