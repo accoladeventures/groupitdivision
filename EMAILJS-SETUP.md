@@ -31,3 +31,10 @@
 6. Upload `index.html` to GitHub again and test with your own email.
 
 When these three values are filled in, the old FormSubmit autoresponse is switched off automatically (so visitors do not get two emails). The company still receives its response through FormSubmit as before.
+
+## Visitor does not get the email? Check these (most common first)
+1. **Template -> Settings/To Email must be exactly `{{to_email}}`** (not empty, not your own address). Save the template.
+2. **Email Services -> your Gmail service -> Reconnect**, and tick the permission *"Send email on your behalf"*. Without it EmailJS returns error 412.
+3. Template ID / Service ID in `index.html` must match the dashboard exactly.
+4. EmailJS Dashboard -> **Email History** shows every attempt and its error. Free plan = 200/month; if the limit is used up, sends fail.
+5. Open the page with `?debug` at the end (e.g. `https://.../?debug=1`), submit a test: if EmailJS fails, an alert shows the exact reason.

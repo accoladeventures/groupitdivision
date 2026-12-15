@@ -119,10 +119,11 @@ function mSet(a){try{localStorage.setItem(MQ,JSON.stringify(a))}catch{}}
 async function mailSend(j){const e=CFG.emailjs;
   const r=await fetch('https://api.emailjs.com/api/v1.0/email/send',{method:'POST',headers:{'Content-Type':'application/json'},keepalive:true,body:JSON.stringify({service_id:e.service,template_id:e.template,user_id:e.key,template_params:j.p})});
   if(!r.ok)throw new Error('EmailJS '+r.status+': '+await r.text())}
-async function mailDeliver(j){try{await mailSend(j);mSet(mGet().filter(x=>x.id!==j.id))}catch(err){console.error('Visitor copy email FAILED ->',err.message)}}
+const mBusy={};
+async function mailDeliver(j){if(mBusy[j.id])return;mBusy[j.id]=1;try{await mailSend(j);mSet(mGet().filter(x=>x.id!==j.id))}catch(err){console.error('Visitor copy email FAILED ->',err.message);if(/[?&]debug/.test(location.search))alert('Visitor email FAILED: '+err.message)}finally{delete mBusy[j.id]}}
 function copyMail(d){const e=CFG.emailjs;if(!e.key||!e.service||!e.template){console.warn('EmailJS is not configured: the visitor copy is NOT sent (fill emailjs service/template/key in index.html)');return}
   if(!d.email)return;
-  const j={id:Date.now()+'m',p:{to_email:d.email,name:d.name,first_name:d.name.split(' ')[0],company:d.company,category:d.category,rating:d.rating+'/5',stars:'\u2605'.repeat(d.rating)+'\u2606'.repeat(5-d.rating),message:d.message||'-',submitted:d.submitted,event:CFG.event,brand:CFG.company}};
+  const j={id:Date.now()+'m',p:{to_email:d.email,email:d.email,to:d.email,reply_to:d.email,user_email:d.email,name:d.name,first_name:d.name.split(' ')[0],company:d.company,category:d.category,rating:d.rating+'/5',stars:'\u2605'.repeat(d.rating)+'\u2606'.repeat(5-d.rating),message:d.message||'-',submitted:d.submitted,event:CFG.event,brand:CFG.company}};
   const a=mGet();a.push(j);mSet(a.slice(-30));mailDeliver(j)}
 function mailFlush(){if(CFG.emailjs.key)mGet().forEach(mailDeliver)}
 addEventListener('online',mailFlush);setTimeout(mailFlush,5000);setInterval(mailFlush,120000);
