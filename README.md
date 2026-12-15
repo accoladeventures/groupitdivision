@@ -40,3 +40,6 @@ The thank-you screen appears immediately after pressing Submit; the email is sen
 
 ## Email copy to the visitor
 The form has an Email Address box (required). The company receives the response, and the visitor automatically gets a thank-you email with a copy of their response (FormSubmit autoresponse). No Google sign-in or SMS is needed. The visitor's email also appears in the email you receive, so *Reply* answers them directly.
+
+## Mandatory Google sign-in
+Once `googleClientId` is filled in, the visitor sees only the "Continue with Google" button first. After signing in, the form opens, their verified email is collected automatically, and both the company and the visitor receive the response. The Email box is hidden in this mode.
