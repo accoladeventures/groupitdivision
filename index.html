@@ -56,7 +56,7 @@ const CFG={
   // company links: open  https://YOUR-LINK/?c=rp-polymers  and that company is selected automatically
   slugs:{'accolade-engineering':'Accolade Engineering – Wire Harness Division','rp-polymers':'RP Polymers','corefab':'Corefab Industries','frp':'FRP Technologies','auto-foam':'Auto Foam','all':'All Companies'},
   // each response is emailed automatically to the email of the company the visitor selects
-  emailjs:{service:'service_5qc6u46',template:'template_zlowzok',key:'7kZmDyzNpHUquhHJw'},   // paste your EmailJS Service ID, Template ID and Public Key to email every visitor a copy of their response (see EMAILJS-SETUP.md). Empty = uses the FormSubmit autoresponse instead.
+  emailjs:{service:'service_5qc6u46',template:'template_zlowzok',companyTemplate:'template_2ugv7jt',companyService:'',key:'7kZmDyzNpHUquhHJw'},   // paste your EmailJS Service ID, Template ID and Public Key to email every visitor a copy of their response (see EMAILJS-SETUP.md). Empty = uses the FormSubmit autoresponse instead.
   smsEndpoint:'',   // paste your Cloudflare Worker address here to switch on the automatic SMS (see SMS-SETUP.md). Empty = SMS off.
   backupTo:'chamukadamsara46@gmail.com',   // safety net: if a company mailbox is not yet activated, the response goes here instead so nothing is lost
   copyTo:'it@accoladeventures.com',   // every response is also sent here automatically (hidden from visitors)
@@ -98,7 +98,8 @@ $('#f').onsubmit=async ev=>{ev.preventDefault();if($('#hp').value)return show();
   if(d.email){body.email=d.email;if(!CFG.emailjs.key)body._autoresponse='Dear '+d.name.split(' ')[0]+',\n\nThank you for your valuable feedback at '+CFG.event+'! We sincerely appreciate your time and interest in '+CFG.company+'.\n\nHere is a copy of the response you sent:\n\nCompany: '+d.company+'\nCategory: '+d.category+'\nRating: '+d.rating+'/5\nMessage: '+(d.message||'-')+'\nSubmitted: '+d.submitted+'\n\nYour feedback helps us improve and serve you better. We look forward to seeing you again.\n\nWarm regards,\n'+CFG.company}
   /* fast submit: thank-you screen shows at once; the email is sent in the background (saved and retried if the network fails) */
   const job={id:Date.now()+''+Math.random().toString(36).slice(2,6),to,body};
-  qSave(job);deliver(job);copyMail(d);sms(d);show()};
+  if(/[?&]debug/.test(location.search))alert('DEBUG build 5\nCompany mail -> '+to+(CFG.emailjs.companyTemplate?' (EmailJS '+CFG.emailjs.companyTemplate+')':' (FormSubmit)')+'\nVisitor mail -> '+d.email);
+  if(CFG.emailjs.companyTemplate&&CFG.emailjs.key)companyMail(d,to,job);else{qSave(job);deliver(job)}copyMail(d);sms(d);show()};
 const Q='fbQueue';
 function qGet(){try{return JSON.parse(localStorage.getItem(Q)||'[]')}catch{return []}}
 function qSet(a){try{localStorage.setItem(Q,JSON.stringify(a))}catch{}}
@@ -108,8 +109,8 @@ async function post(addr,body){const r=await fetch('https://formsubmit.co/ajax/'
   const j=await r.json().catch(()=>({}));if(!r.ok||j.success==='false'||j.success===false)throw new Error(j.message||('HTTP '+r.status))}
 async function deliver(j){
   try{await post(j.to,j.body);qDone(j.id)}
-  catch(e){console.warn('Company send failed',j.to,e.message);
-    try{await post(CFG.backupTo,j.body);qDone(j.id)}catch(e2){console.warn('Backup send failed - will retry later',e2.message)}}}
+  catch(e){console.warn('Company send failed',j.to,e.message);if(/[?&]debug/.test(location.search))alert('COMPANY email FAILED for '+j.to+'\n\nReason: '+e.message+'\n\nSending to the backup Gmail instead...');
+    try{await post(CFG.backupTo,j.body);qDone(j.id)}catch(e2){console.warn('Backup send failed - will retry later',e2.message);if(/[?&]debug/.test(location.search))alert('BACKUP email also FAILED\n\nReason: '+e2.message)}}}
 let flushing=0;function flush(){if(flushing)return;flushing=1;(async()=>{for(const j of qGet())await deliver(j);flushing=0})()}
 addEventListener('online',flush);setTimeout(flush,3000);setInterval(flush,60000);
 /* visitor copy by email (EmailJS): errors are logged, failed sends are saved and retried */
@@ -117,7 +118,7 @@ const MQ='fbMail';
 function mGet(){try{return JSON.parse(localStorage.getItem(MQ)||'[]')}catch{return []}}
 function mSet(a){try{localStorage.setItem(MQ,JSON.stringify(a))}catch{}}
 async function mailSend(j){const e=CFG.emailjs;
-  const r=await fetch('https://api.emailjs.com/api/v1.0/email/send',{method:'POST',headers:{'Content-Type':'application/json'},keepalive:true,body:JSON.stringify({service_id:e.service,template_id:e.template,user_id:e.key,template_params:j.p})});
+  const r=await fetch('https://api.emailjs.com/api/v1.0/email/send',{method:'POST',headers:{'Content-Type':'application/json'},keepalive:true,body:JSON.stringify({service_id:j.s||e.service,template_id:j.t||e.template,user_id:e.key,template_params:j.p})});
   if(!r.ok)throw new Error('EmailJS '+r.status+': '+await r.text())}
 const mBusy={};
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
@@ -126,13 +127,16 @@ async function mailFallback(j){const p=j.p;
   await post(CFG.backupTo,{_subject:'Visitor copy (fallback) - '+p.company,_template:'table',_captcha:'false',email:p.to_email,Name:p.name,Company:p.company,Rating:p.rating,Message:p.message,
     _autoresponse:'Dear '+p.first_name+',\n\nThank you for your valuable feedback at '+p.event+'! We sincerely appreciate your time and interest in '+p.brand+'.\n\nHere is a copy of your response:\n\nCompany: '+p.company+'\nCategory: '+p.category+'\nRating: '+p.rating+'\nMessage: '+p.message+'\nSubmitted: '+p.submitted+'\n\nYour feedback helps us improve and serve you better. We look forward to seeing you again.\n\nWarm regards,\n'+p.brand})}
 async function mailDeliver(j){if(mBusy[j.id])return;mBusy[j.id]=1;let last;
-  for(let i=0;i<3;i++){try{await mailSend(j);mSet(mGet().filter(x=>x.id!==j.id));delete mBusy[j.id];return}catch(err){last=err;console.warn('Visitor email try '+(i+1)+' failed:',err.message);await wait(i?3000:1000)}}
+  for(let i=0;i<3;i++){try{await mailSend(j);mSet(mGet().filter(x=>x.id!==j.id));delete mBusy[j.id];return}catch(err){last=err;console.warn('Visitor email try '+(i+1)+' failed:',err.message);await wait(i?3500:1600)}}
   console.error('Visitor copy email FAILED ->',last&&last.message);if(/[?&]debug/.test(location.search))alert('EmailJS FAILED: '+(last&&last.message)+'\n\nSending the backup copy instead...');
-  try{await mailFallback(j);mSet(mGet().filter(x=>x.id!==j.id))}catch(e2){console.error('Fallback visitor copy FAILED ->',e2.message)}
+  try{if(j.fb){qSave(j.fb);deliver(j.fb)}else await mailFallback(j);mSet(mGet().filter(x=>x.id!==j.id))}catch(e2){console.error('Fallback email FAILED ->',e2.message)}
   delete mBusy[j.id]}
 function copyMail(d){const e=CFG.emailjs;if(!e.key||!e.service||!e.template){console.warn('EmailJS is not configured: the visitor copy is NOT sent (fill emailjs service/template/key in index.html)');return}
   if(!d.email)return;
   const j={id:Date.now()+'m',p:{to_email:d.email,email:d.email,to:d.email,reply_to:d.email,user_email:d.email,name:d.name,first_name:d.name.split(' ')[0],company:d.company,category:d.category,rating:d.rating+'/5',stars:'\u2605'.repeat(d.rating)+'\u2606'.repeat(5-d.rating),message:d.message||'-',submitted:d.submitted,event:CFG.event,brand:CFG.company}};
+  const a=mGet();a.push(j);mSet(a.slice(-30));setTimeout(()=>mailDeliver(j),1500)}
+function companyMail(d,to,fb){const e=CFG.emailjs;
+  const j={id:Date.now()+'c',t:e.companyTemplate,s:e.companyService||e.service,fb,p:{to_email:to,cc_email:CFG.copyTo,reply_to:d.email||CFG.backupTo,subject:'Expo 2027 feedback - '+d.company+' - '+d.rating+'/5',name:d.name,email:d.email||'-',contact:d.contact||'-',country:d.country,company:d.company,category:d.category,rating:d.rating+'/5',stars:'\u2605'.repeat(d.rating)+'\u2606'.repeat(5-d.rating),message:d.message||'-',submitted:d.submitted,event:CFG.event,brand:CFG.company}};
   const a=mGet();a.push(j);mSet(a.slice(-30));mailDeliver(j)}
 function mailFlush(){if(CFG.emailjs.key)mGet().forEach(mailDeliver)}
 addEventListener('online',mailFlush);setTimeout(mailFlush,5000);setInterval(mailFlush,120000);

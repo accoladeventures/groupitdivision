@@ -38,3 +38,27 @@ When these three values are filled in, the old FormSubmit autoresponse is switch
 3. Template ID / Service ID in `index.html` must match the dashboard exactly.
 4. EmailJS Dashboard -> **Email History** shows every attempt and its error. Free plan = 200/month; if the limit is used up, sends fail.
 5. Open the page with `?debug` at the end (e.g. `https://.../?debug=1`), submit a test: if EmailJS fails, an alert shows the exact reason.
+
+## Company copy through EmailJS (recommended - FormSubmit needs activation and often fails)
+1. EmailJS -> Email Templates -> Create New Template (a second one):
+   - **To Email:** `{{to_email}}`
+   - **Cc:** `{{cc_email}}`
+   - **Reply To:** `{{reply_to}}`
+   - **Subject:** `{{subject}}`
+   - **Content:**
+     ```
+     New feedback received at {{event}}
+
+     Company: {{company}}
+     Category: {{category}}
+     Name: {{name}}
+     Email: {{email}}
+     Contact: {{contact}}
+     Country: {{country}}
+     Rating: {{stars}} ({{rating}})
+     Message: {{message}}
+     Submitted: {{submitted}}
+     ```
+2. Copy its Template ID and paste into `companyTemplate:''` in `index.html`.
+3. Each feedback now uses 2 EmailJS emails (visitor + company), so the free plan (200/month) covers about 100 feedbacks per month.
+If EmailJS fails, the company copy falls back to FormSubmit automatically.
