@@ -15,6 +15,17 @@ Every response is emailed automatically to the company the visitor selects (no W
 - The page must be opened from its published link (GitHub Pages), not by double-clicking the file on a computer.
 - The visitor's email is optional; if given, pressing *Reply* answers the visitor directly.
 
+## Automatic Gmail sign-in (optional, needs a free Google Client ID)
+When the page opens, Google's sign-in prompt appears; once the visitor accepts, their name and Gmail address are filled into the form (returning visitors are signed in automatically). To switch it on:
+1. Go to console.cloud.google.com → create a project → *APIs & Services* → *OAuth consent screen* (External; fill the app name and your email; **Publish app**).
+2. *Credentials* → *Create credentials* → *OAuth client ID* → type *Web application* → under *Authorized JavaScript origins* add your page address, e.g. `https://<your-username>.github.io` → Create.
+3. Copy the Client ID and paste it into `googleClientId:''` in `index.html`, then upload the file again.
+Visitors who ignore the prompt can still fill the form by hand.
+
+## Company links (company auto-selected)
+Use one link or QR code per company; opening it selects that company automatically (visitors can still change it):
+- `https://YOUR-LINK/?c=accolade-engineering` · `?c=rp-polymers` · `?c=corefab` · `?c=frp` · `?c=auto-foam` · `?c=all`
+
 ## Before you send it
 - **WhatsApp preview picture:** replace `YOUR-LINK` in the `og:image` line near the top of `index.html` with your live address.
 
